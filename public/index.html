@@ -822,7 +822,7 @@ function toast(msg) { let t = $('toast'); if (!t) { t = document.createElement('
 async function shot() {
   const all = lastRows, rows = all.slice(0, 700); if (!rows.length) return toast('Nessun fissato da fotografare con questi filtri');
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
-  const W = 1500, pad = 28, head = 138, th = 34, rh = 44, H = head + th + rows.length * rh + pad + (all.length > rows.length ? 26 : 0), sc = H * 2 < 30000 ? 2 : 1;
+  const W = 1500, pad = 28, head = 104, th = 34, rh = 44, H = head + th + rows.length * rh + pad + (all.length > rows.length ? 26 : 0), sc = H * 2 < 30000 ? 2 : 1;
   const c = document.createElement('canvas'); c.width = W * sc; c.height = H * sc; const g = c.getContext('2d'); g.scale(sc, sc);
   const INK = '#202124', MUT = '#5f6368', HAIR = '#e3e5ea', BODY = '"DM Sans", system-ui, sans-serif', DISP = 'Sora, "Trebuchet MS", Arial, sans-serif';
   const STC = [['#d7f0de', '#17642c'], ['#d9e6fd', '#174ea6'], ['#feefc3', '#7a5200'], ['#e8eaed', '#3c4043']];
@@ -831,9 +831,8 @@ async function shot() {
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
   // header: title, what is filtered, totals
   let n = rows.length, cs = 0, ps = 0, os = 0; all.forEach(r => { const w = wOf(r); cs += r[11] * w; ps += r[12] * w; os += r[13] * w; });
-  text('MILIONARIO', pad, 44, 600, '800 26px ' + DISP, INK); text('Fissati · ' + new Date().toLocaleString('it-IT', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}), pad + 190, 44, 600, '500 14px ' + BODY, MUT);
-  text(shotInfo(), pad, 70, W - pad * 2, '500 13.5px ' + BODY, MUT);
-  [[nf.format(all.length), all.length === 1 ? 'fissato' : 'fissati'], [full(cs), 'commissioni'], [full(ps), 'fatturato'], [full(os), 'da fatturare']].forEach((k, i) => { const x = pad + i * 260; text(k[0], x, 108, 250, '800 22px ' + DISP, INK); text(k[1], x, 126, 250, '500 12px ' + BODY, MUT); });
+  text(shotInfo(), pad, 38, W - pad * 2, '500 13.5px ' + BODY, MUT);
+  [[nf.format(all.length), all.length === 1 ? 'fissato' : 'fissati'], [full(cs), 'commissioni'], [full(ps), 'fatturato'], [full(os), 'da fatturare']].forEach((k, i) => { const x = pad + i * 260; text(k[0], x, 74, 250, '800 22px ' + DISP, INK); text(k[1], x, 92, 250, '500 12px ' + BODY, MUT); });
   // columns
   const cols = [['C/P date', 90], ['Nave', 250], ['Tipo', 60], ['Armatore', 190], ['Noleggiatore', 170], ['Broker', 170], ['Fattura', 170], ['Commissione', 130, 1], ['Stato', 214]]; let x = pad; cols.forEach(k => { k.x = x; x += k[1]; });
   const y0 = head; g.fillStyle = '#f3f6fc'; g.fillRect(pad - 10, y0, W - pad * 2 + 20, th);
