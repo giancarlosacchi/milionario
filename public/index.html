@@ -372,6 +372,11 @@ table.dinv{border-collapse:collapse;width:100%;font-size:12.5px}
 .dl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--muted);display:block;margin-bottom:6px}
 .dbks{display:flex;flex-direction:column;gap:6px;font-size:13px}.dbk .code{margin-right:8px}
 @media (max-width:760px){.dst{grid-template-columns:repeat(2,minmax(0,1fr))}.dgrid{grid-template-columns:minmax(0,1fr)}}
+.phr{display:flex;align-items:center;gap:12px;min-width:0}.phr p{min-width:0}
+.shot{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--hair);color:var(--ink);transition:background .2s,transform .2s var(--ease)}
+.shot svg{width:19px;height:19px}.shot:hover{background:var(--ink);color:var(--bg)}.shot:active{transform:scale(.92)}
+#toast{position:fixed;z-index:30;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:600;max-width:calc(100% - 32px);transition:opacity .3s,transform .4s var(--ease)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 /* ---- additions for this page: year switch, long month strip, status legend, PBI block ---- */
 .months{grid-template-columns:repeat(var(--n,12),minmax(0,1fr))}
 .months.many{gap:3px}.months.many .v{display:none}.months.many .m{font-size:9px;letter-spacing:0}.months.many .b{height:calc(var(--h,0) * (100% - 24px));border-radius:5px 5px 2px 2px}
@@ -501,7 +506,7 @@ button:disabled,.mo:disabled{cursor:inherit}
   </section>
 
   <section class="tile">
-    <div class="ph"><h2>Fissati</h2><p id="fxnote"></p></div>
+    <div class="ph"><h2>Fissati</h2><div class="phr"><p id="fxnote"></p><button class="shot" id="shot" aria-label="Scarica un'immagine dei fissati filtrati" data-tip="Scarica un'immagine di tutti i fissati filtrati"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/></svg></button></div></div>
     <div class="tw"><table class="fx"><thead><tr>
       <th><button id="s-d">C/P date</button></th><th>Nave</th><th>Tipo</th><th>Armatore</th><th>Noleggiatore</th><th>Broker</th><th>Fattura</th>
       <th class="r"><button id="s-c">Commissione</button></th><th>Stato</th></tr>
@@ -805,6 +810,52 @@ function colOK(r) { for (let k = 0; k < 9; k++) { const q = CF[k]; if (!q) conti
     if (!colText[k](r).toLowerCase().includes(q)) return false; } return true; }
 
 const SCLS = ['st0', 'st1', 'st2', 'st3'];
+/* ---- camera button: one image of every fixture that passes the current filters (not only the rows on screen) ---- */
+let lastRows = [];
+function shotInfo() { const parts = [Y ? String(Y) : 'Tutto il periodo', SC === 'dry' ? 'Dry' : SC === 'sp' ? 'S&P' : 'Dry + S&P'];
+  for (const dim in F) F[dim].forEach(v => parts.push(DIMNAME[dim] + ': ' + labelOf(dim, v)));
+  if (Q) parts.push('Ricerca: ' + Q);
+  ['Data', 'Nave', 'Tipo', 'Armatore', 'Noleggiatore', 'Broker', 'Fattura', 'Commissione', 'Stato'].forEach((n, i) => { if (CF[i]) parts.push(n + ': ' + CF[i]); });
+  return parts.join('   ·   '); }
+function toast(msg) { let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3200); }
+async function shot() {
+  const all = lastRows, rows = all.slice(0, 700); if (!rows.length) return toast('Nessun fissato da fotografare con questi filtri');
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const W = 1500, pad = 28, head = 138, th = 34, rh = 44, H = head + th + rows.length * rh + pad + (all.length > rows.length ? 26 : 0), sc = H * 2 < 30000 ? 2 : 1;
+  const c = document.createElement('canvas'); c.width = W * sc; c.height = H * sc; const g = c.getContext('2d'); g.scale(sc, sc);
+  const INK = '#202124', MUT = '#5f6368', HAIR = '#e3e5ea', BODY = '"DM Sans", system-ui, sans-serif', DISP = 'Sora, "Trebuchet MS", Arial, sans-serif';
+  const STC = [['#d7f0de', '#17642c'], ['#d9e6fd', '#174ea6'], ['#feefc3', '#7a5200'], ['#e8eaed', '#3c4043']];
+  const fit = (t, w) => { t = String(t == null ? '' : t); if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
+  const text = (t, x, y, w, font, col, right) => { g.font = font; g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.fillText(fit(t, w), right ? x + w : x, y); };
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
+  // header: title, what is filtered, totals
+  let n = rows.length, cs = 0, ps = 0, os = 0; all.forEach(r => { const w = wOf(r); cs += r[11] * w; ps += r[12] * w; os += r[13] * w; });
+  text('MILIONARIO', pad, 44, 600, '800 26px ' + DISP, INK); text('Fissati · ' + new Date().toLocaleString('it-IT', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}), pad + 190, 44, 600, '500 14px ' + BODY, MUT);
+  text(shotInfo(), pad, 70, W - pad * 2, '500 13.5px ' + BODY, MUT);
+  [[nf.format(all.length), all.length === 1 ? 'fissato' : 'fissati'], [full(cs), 'commissioni'], [full(ps), 'fatturato'], [full(os), 'da fatturare']].forEach((k, i) => { const x = pad + i * 260; text(k[0], x, 108, 250, '800 22px ' + DISP, INK); text(k[1], x, 126, 250, '500 12px ' + BODY, MUT); });
+  // columns
+  const cols = [['C/P date', 90], ['Nave', 250], ['Tipo', 60], ['Armatore', 190], ['Noleggiatore', 170], ['Broker', 170], ['Fattura', 170], ['Commissione', 130, 1], ['Stato', 214]]; let x = pad; cols.forEach(k => { k.x = x; x += k[1]; });
+  const y0 = head; g.fillStyle = '#f3f6fc'; g.fillRect(pad - 10, y0, W - pad * 2 + 20, th);
+  cols.forEach(k => text(k[0].toUpperCase(), k.x + (k[2] ? 0 : 0), y0 + 22, k[1] - 14, '700 11px ' + BODY, MUT, k[2]));
+  rows.forEach((r, i) => { const y = y0 + th + i * rh, a = y + 19, b = y + 35, B = '600 13.5px ' + BODY, S = '400 11.5px ' + BODY, cw = k => cols[k][1] - 14;
+    g.fillStyle = HAIR; g.fillRect(pad - 10, y + rh - 1, W - pad * 2 + 20, 1);
+    text(r.dt, cols[0].x, a, cw(0), '500 13.5px ' + BODY, INK);
+    text(r[2] || '–', cols[1].x, a, cw(1), '700 13.5px ' + BODY, INK); text(terms(r) + (r[16] ? ' + BB ' + nf.format(r[16]) : ''), cols[1].x, b, cw(1), S, MUT);
+    text(D.type[r[3]], cols[2].x, a, cw(2), '700 12px ' + BODY, MUT);
+    text(D.ow[r[9]], cols[3].x, a, cw(3), '500 13.5px ' + BODY, INK); text(D.ch[r[10]], cols[4].x, a, cw(4), '500 13.5px ' + BODY, INK);
+    text(r.bs.map(q => D.broker[q]).join(' + '), cols[5].x, a, cw(5), B, INK); if (r.bs.length > 1) text(r.ws.map(w => Math.round(w * 100) + '%').join(' · '), cols[5].x, b, cw(5), S, MUT);
+    text(D.office[r[5]], cols[6].x, a, cw(6), '500 13.5px ' + BODY, INK); text((r[5] === 0 && !['Solo Genova', 'Non indicato'].includes(D.partner[r[6]]) ? 'con ' + D.partner[r[6]] + ' · ' : '') + 'split ' + nf2.format(r[17] * 100) + '%', cols[6].x, b, cw(6), S, MUT);
+    text(nf.format(r[11]), cols[7].x, a, cw(7), '700 13.5px ' + BODY, INK, 1); text((r[21] != null && r[21] !== r[11] ? 'stima ' + nf.format(r[21]) + ' · ' : '') + 'fatt. ' + nf.format(r[12]), cols[7].x, b, cw(7), S, MUT, 1);
+    const st = r[7], lab = D.status[st]; g.font = '700 11.5px ' + BODY; const pw = g.measureText(lab).width + 14; g.fillStyle = STC[st][0]; g.beginPath(); g.roundRect ? g.roundRect(cols[8].x, y + 7, pw, 18, 5) : g.rect(cols[8].x, y + 7, pw, 18); g.fill();
+    g.fillStyle = STC[st][1]; g.textAlign = 'left'; g.fillText(lab, cols[8].x + 7, y + 20);
+    if (st === 1 && r[13] > 0) text('mancano ' + nf.format(r[13]), cols[8].x + pw + 8, y + 20, cw(8) - pw - 8, S, MUT); if (r[18]) text(r[18], cols[8].x, b, cw(8), S, MUT); });
+  if (all.length > rows.length) text(`Mostrati i primi ${rows.length} di ${all.length}: restringi i filtri per vederli tutti.`, pad, H - pad + 6, W, '500 12px ' + BODY, MUT);
+  const blob = await new Promise(res => c.toBlob(res, 'image/png')); if (!blob) return toast('Non sono riuscito a creare l\'immagine');
+  let copied = false; try { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); copied = true; } } catch {}
+  const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = 'fissati-' + new Date().toISOString().slice(0, 10) + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+  toast(`Immagine di ${nf.format(rows.length)} ${rows.length === 1 ? 'fissato' : 'fissati'} scaricata` + (copied ? ' e copiata negli appunti' : ''));
+}
 /* ---- everything about the invoicing of one fixture, shown under its row ---- */
 let openFx = null, justOpened = false;
 const d2 = v => v.toLocaleString('it-IT', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -861,7 +912,7 @@ function summary() {
       e.innerHTML = `<span class="n">${esc(D.ow[k])}</span><span class="t"><span></span></span><span class="x"></span>`; return e; },
     (e, [k, v], i, isNew) => { e.setAttribute('aria-pressed', F.ow.has(k)); e.dataset.tip = `<b>${esc(D.ow[k])}</b><br>${full(v)} ancora da fatturare`; grow(e.children[1].firstChild, v / dm * 100, isNew); tw(e.children[2], v, usd, 'u'); });
   // fixture table
-  const trows = rows.filter(colOK), sorted = trows.slice().sort(sortBy === 'c' ? (a, b) => b[11] - a[11] : (a, b) => a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : b[0] - a[0]);
+  const trows = rows.filter(colOK), sorted = lastRows = trows.slice().sort(sortBy === 'c' ? (a, b) => b[11] - a[11] : (a, b) => a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : b[0] - a[0]);
   $('fx').innerHTML = sorted.slice(0, fxN).map(r => { const bk = r.bs.map(b => `<span class="code" data-tip="${esc(esc(D.bname[b]))}">${esc(D.broker[b])}</span>`).join(' ');
     return `<tr data-fx="${r[0]}" tabindex="0" aria-expanded="${openFx === r[0]}"${openFx === r[0] ? ' class="on"' : ''}><td>${r.dt}</td><td><b>${esc(r[2] || '–')}</b><small>${esc(terms(r))}${r[16] ? ' + BB ' + nf.format(r[16]) : ''}</small></td>
     <td><span class="tag">${D.type[r[3]]}</span></td><td>${esc(D.ow[r[9]])}</td><td>${esc(D.ch[r[10]])}</td><td>${bk}${r.bs.length > 1 ? `<small>${r.ws.map(w => Math.round(w * 100) + '%').join(' · ')}</small>` : ''}</td>
@@ -961,6 +1012,7 @@ document.addEventListener('click', e => {
   if (t.dataset.clearq) { Q = ''; $('q').value = ''; return render(); }
   if (t.id === 'reset') { for (const k in F) F[k].clear(); searchBroker = false; Q = ''; $('q').value = ''; return render(); }
   if (t.id === 'clmore') { clN = clN > 12 ? 12 : 40; return render(); }
+  if (t.id === 'shot') return shot();
   if (t.id === 'fxmore') { fxN += 50; return render(); }
   if (t.id === 's-d') { sortBy = 'd'; return render(); }
   if (t.id === 's-c') { sortBy = 'c'; return render(); }
