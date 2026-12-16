@@ -386,6 +386,7 @@ table.dinv{border-collapse:collapse;width:100%;font-size:12.5px}
 .stl button i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .stl button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .stl.dim button:not([aria-pressed="true"]){opacity:.5}
+.st4{background:var(--violet)}.tag.t4{background:color-mix(in srgb,var(--violet) 26%,transparent)}
 .st0{background:var(--green)}.st1{background:var(--blue)}.st2{background:var(--yellow)}.st3{background:var(--muted)}
 .tag.t0{background:color-mix(in srgb,var(--green) 26%,transparent)}.tag.t1{background:color-mix(in srgb,var(--blue) 24%,transparent)}.tag.t2{background:color-mix(in srgb,var(--yellow) 38%,transparent)}
 .c-d{background:var(--muted)}
@@ -562,7 +563,7 @@ function buildData(vr) {
   const OFF = {GOA:'Genova', GENEVA:'Ginevra', ATHENS:'Atene', LONDON:'Londra', DUBAI:'Dubai', SPORE:'Singapore', CPH:'Copenaghen', MIA:'Miami', BEJING:'Pechino'};
   const PAR = {LDN:'Londra', GVA:'Ginevra', GENEVA:'Ginevra', ATH:'Atene', DBX:'Dubai', DUBAI:'Dubai', CPH:'Copenaghen', DK:'Copenaghen', BEIJING:'Pechino', OSLO:'Oslo', NORWAY:'Oslo', MIA:'Miami', SPORE:'Singapore', 'OMNIA GR':'Omnia'};
   const SIDE = {O:'Armatore', C:'Noleggiatore', 'O+C':'Entrambi'};
-  const D = {office:[], partner:['Solo Genova'], side:['Armatore', 'Noleggiatore', 'Entrambi', 'Non indicato'], type:['TC', 'VC', 'COA'], status:['Fatturato', 'Parziale', 'Da fatturare', 'Dubai'], broker:[], ow:[], ch:[], rows:[]};
+  const D = {office:[], partner:['Solo Genova'], side:['Armatore', 'Noleggiatore', 'Entrambi', 'Non indicato'], type:['TC', 'VC', 'COA'], status:['Fatturato', 'Parziale', 'Da fatturare', 'Dubai', 'Fatturato da altro ufficio'], broker:[], ow:[], ch:[], rows:[]};
 
   // 1) one record per sheet row
   const recs = [];
@@ -595,11 +596,12 @@ function buildData(vr) {
     else if (k === 'GOA' || blank(k)) { inv = tot * F;
       rem = g.length === 1 ? (num(a.ak) ? a.ak : (tot <= 0 ? c : 0)) : Math.max(0, c - inv);
       st = tot > 0 && rem < 1 ? 0 : tot > 0 ? 1 : 2; }
-    else if (kfl === 'invoiced' || (kfl !== '' && kfl !== 'to be invoiced' && tot > 0)) { inv = tot > 0 ? tot : c; st = 0; }
+    else if (kfl === 'invoiced' || (kfl !== '' && kfl !== 'to be invoiced' && tot > 0)) { inv = tot > 0 ? tot : c; st = 4; }
     else { rem = c; st = 2; }
     // the commission shown is the estimate until invoices exist; then it follows the invoices:
     // fully invoiced = what was really invoiced, partly invoiced = invoiced so far plus what is still expected
-    const eff = st === 0 ? inv : st === 1 ? Math.max(c, inv) : c;
+    // (it never goes below the estimate: when another office's figure is lower, the sheet's estimate is kept)
+    const eff = st === 2 || st === 3 ? c : Math.max(c, inv);
     D.rows.push([a.r, a.date, a.vessel, t, D.side.indexOf(sd || 'Non indicato'), idx(D.office, office), idx(D.partner, partner), st, bs, idx(D.ow, a.ow), idx(D.ch, a.ch),
       Math.round(eff), Math.round(inv), Math.round(rem), num(a.rate) ? a.rate : null, num(a.qty) ? a.qty : null, num(a.bb) ? a.bb : null, Math.round(F * 1000) / 1000, ids.join(' · '), Math.round(tot), ws, Math.round(c), [].concat(...g.map(x => x.invs))]);
   });
@@ -809,7 +811,7 @@ function colOK(r) { for (let k = 0; k < 9; k++) { const q = CF[k]; if (!q) conti
         if (op[0] === '>' ? r[11] < v : r[11] > v) return false; continue; } }
     if (!colText[k](r).toLowerCase().includes(q)) return false; } return true; }
 
-const SCLS = ['st0', 'st1', 'st2', 'st3'];
+const SCLS = ['st0', 'st1', 'st2', 'st3', 'st4'];
 /* ---- camera button: one image of every fixture that passes the current filters (not only the rows on screen) ---- */
 let lastRows = [];
 function shotInfo() { const parts = [Y ? String(Y) : 'Tutto il periodo', SC === 'dry' ? 'Dry' : SC === 'sp' ? 'S&P' : 'Dry + S&P'];
@@ -825,7 +827,7 @@ async function shot() {
   const W = 1500, pad = 28, head = 104, th = 34, rh = 44, H = head + th + rows.length * rh + pad + (all.length > rows.length ? 26 : 0), sc = H * 2 < 30000 ? 2 : 1;
   const c = document.createElement('canvas'); c.width = W * sc; c.height = H * sc; const g = c.getContext('2d'); g.scale(sc, sc);
   const INK = '#202124', MUT = '#5f6368', HAIR = '#e3e5ea', BODY = '"DM Sans", system-ui, sans-serif', DISP = 'Sora, "Trebuchet MS", Arial, sans-serif';
-  const STC = [['#d7f0de', '#17642c'], ['#d9e6fd', '#174ea6'], ['#feefc3', '#7a5200'], ['#e8eaed', '#3c4043']];
+  const STC = [['#d7f0de', '#17642c'], ['#d9e6fd', '#174ea6'], ['#feefc3', '#7a5200'], ['#e8eaed', '#3c4043'], ['#e9e0fb', '#4a2c9a']];
   const fit = (t, w) => { t = String(t == null ? '' : t); if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
   const text = (t, x, y, w, font, col, right) => { g.font = font; g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.fillText(fit(t, w), right ? x + w : x, y); };
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
@@ -867,7 +869,8 @@ function detail(r) {
   const est = r[21] != null ? r[21] : r[11], gross = r[19], F = r[17], inv = r[12], rem = r[13], st = r[7], invs = r[22] || [], tc = r[3] === 0, unit = tc ? 'gg' : 't';
   const done = invs.reduce((a, x) => a + (x[1] || 0), 0), goa = r[5] === 0 || D.office[r[5]] === 'Non indicato', pct = est > 0 ? inv / est * 100 : 0, diff = inv - est;
   const SPECIAL = {'invoiced':'Fatturata all\'ufficio di ' + D.office[r[5]], 'to be invoiced':'Pronta da fatturare all\'ufficio di ' + D.office[r[5]], 'dubai':'Fatturata da Dubai'};
-  const say = st === 3 ? 'Fattura l\'ufficio di Dubai: questo fissato resta fuori dalla fatturazione di Genova.'
+  const say = st === 4 ? `Fatturato dall'ufficio di ${esc(D.office[r[5]])}: nel foglio risultano ${full(inv)} di quota Genova, contro una stima di ${full(est)}${inv < est - 1 ? '. Essendo più basso della stima, come commissione resta la stima' : ''}.`
+    : st === 3 ? 'Fattura l\'ufficio di Dubai: questo fissato resta fuori dalla fatturazione di Genova.'
     : st === 2 ? (goa ? 'Nessuna fattura emessa finora: vale ancora la stima.' : `La fattura la emette ${esc(D.office[r[5]])}: Genova deve ancora fatturargli la sua quota, per ora vale la stima.`)
     : st === 1 ? `Fatturato in parte: mancano ancora ${full(rem)} rispetto alla stima${tc && r[15] && done ? ` (${nf2.format(done)} giorni fatturati su ${nf2.format(r[15])} previsti)` : ''}.`
     : Math.abs(diff) < 2 ? 'Fatturato del tutto, in linea con la stima.' : `Fatturato del tutto: ${full(Math.abs(diff))} ${diff > 0 ? 'in più' : 'in meno'} della stima (${diff > 0 ? '+' : '−'}${Math.abs(Math.round(diff / Math.max(1, est) * 100))}%)${tc && r[15] && done ? `, con ${nf2.format(done)} giorni fatturati su ${nf2.format(r[15])} previsti` : ''}.`;
@@ -901,11 +904,11 @@ function summary() {
   if (!$('cashl').children.length) $('cashl').innerHTML = parts.map(x => `<div><b></b><span><i class="${x[0]}"></i>${x[1]} · <em style="font-style:normal"></em></span></div>`).join('');
   parts.forEach((x, i) => { const d = $('cashl').children[i]; tw(d.firstChild, x[2], usd, 'u'); d.querySelector('em').textContent = Math.round(x[2] / tot * 100) + '%'; });
   // status chips: counts ignore the status filter itself
-  const sc = [0, 0, 0, 0]; rowsFor('status').forEach(r => sc[r[7]]++);
+  const sc = [0, 0, 0, 0, 0]; rowsFor('status').forEach(r => sc[r[7]]++);
   const stl = $('stl'); if (!stl.children.length) stl.innerHTML = D.status.map((s, i) => `<button data-dim="status" data-v="${i}"><i class="${SCLS[i]}"></i>${esc(s)} <span></span></button>`).join('');
   stl.classList.toggle('dim', F.status.size > 0);
   [...stl.children].forEach((b, i) => { b.setAttribute('aria-pressed', F.status.has(i)); b.lastChild.textContent = nf.format(sc[i]);
-    b.dataset.tip = ['Fatture emesse per tutta la quota stimata', 'Fatture emesse solo in parte: di solito un noleggio ancora in corso', 'Nessuna fattura emessa finora', 'Fatturato dall\'ufficio di Dubai, fuori dai conti di Genova'][i]; });
+    b.dataset.tip = ['Fatture emesse per tutta la quota stimata', 'Fatture emesse solo in parte: di solito un noleggio ancora in corso', 'Nessuna fattura emessa finora', 'Fatturato dall\'ufficio di Dubai, fuori dai conti di Genova', 'Nel foglio risulta «invoiced»: la fattura l\'ha emessa un altro ufficio, a Genova spetta la sua quota'][i]; });
   const dl = [...debt].sort((a, b) => b[1] - a[1]).slice(0, 8), dm = Math.max(1, dl.length ? dl[0][1] : 1);
   keyed($('debt'), dl, x => x[0], ([k]) => { const e = document.createElement('button'); e.className = 'row'; e.dataset.dim = 'ow'; e.dataset.v = k;
       e.innerHTML = `<span class="n">${esc(D.ow[k])}</span><span class="t"><span></span></span><span class="x"></span>`; return e; },
