@@ -594,7 +594,9 @@ function buildData(vr) {
     let inv = 0, rem = 0, st;
     if (k === 'DUBAI' || kfl === 'dubai') st = 3;
     else if (k === 'GOA' || blank(k)) { inv = tot * F;
-      rem = g.length === 1 ? (num(a.ak) ? a.ak : (tot <= 0 ? c : 0)) : Math.max(0, c - inv);
+      // the sheet's own "da fatturare" cell is used when filled; when it is empty the residual is worked out here,
+      // so a fixture with invoices still below the estimate is not mistaken for fully invoiced
+      rem = g.length === 1 && num(a.ak) ? a.ak : Math.max(0, c - inv);
       st = tot > 0 && rem < 1 ? 0 : tot > 0 ? 1 : 2; }
     else if (kfl === 'invoiced' || (kfl !== '' && kfl !== 'to be invoiced' && tot > 0)) { inv = tot > 0 ? tot : c; st = 4; }
     else { rem = c; st = 2; }
